@@ -6,8 +6,8 @@
 //   - "Production backup YYYY-MM-DD" themes: keep the newest `keepBackups`, delete the rest
 //   - themes connected to a branch that no longer exists: reported, deleted only
 //     when `deleteThemesOfDeletedBranches` is true
-//   - themes whose branch has had no commits for `staleDays`: reported as
-//     "candidate for deletion", never deleted automatically
+//   - themes whose branch has had no commits for `staleDays` (or `staleHours`, for testing):
+//     reported as "candidate for deletion", never deleted automatically
 //   - any other theme (manual, or renamed and not matched to a branch): reported only
 //
 // Without --apply nothing is deleted (dry run).
@@ -26,7 +26,8 @@ import { fileURLToPath } from 'node:url';
 const APPLY = process.argv.includes('--apply');
 const config = JSON.parse(readFileSync(new URL('../theme-cleanup.config.json', import.meta.url), 'utf8'));
 const SHOPIFY_BOT_PREFIX = 'Update from Shopify for theme ';
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 function requireEnv(name) {
   const value = process.env[name];
@@ -172,12 +173,17 @@ export function plan(themes, branches, cfg, now = Date.now(), repoName = '') {
       row.action = cfg.deleteThemesOfDeletedBranches ? 'delete' : 'report';
       continue;
     }
-    const ageDays = b.lastCommitDate ? Math.floor((now - Date.parse(b.lastCommitDate)) / DAY_MS) : null;
-    if (ageDays !== null && ageDays >= cfg.staleDays) {
+    // staleHours (optional, for testing) overrides staleDays.
+    const useHours = cfg.staleHours != null;
+    const unitMs = useHours ? HOUR_MS : DAY_MS;
+    const unit = useHours ? 'hours' : 'days';
+    const limit = useHours ? cfg.staleHours : cfg.staleDays;
+    const age = b.lastCommitDate ? Math.floor((now - Date.parse(b.lastCommitDate)) / unitMs) : null;
+    if (age !== null && age >= limit) {
       row.action = 'candidate';
-      row.reason = `no changes for ${ageDays} days, candidate for deletion`;
+      row.reason = `last change ${age} ${unit} ago (limit ${limit} ${unit}), candidate for deletion`;
     } else {
-      row.reason = `active branch ${branch}` + (ageDays !== null ? `, last change ${ageDays} days ago` : '');
+      row.reason = `active branch ${branch}` + (age !== null ? `, last change ${age} ${unit} ago (limit ${limit} ${unit})` : '');
     }
   }
 

@@ -6,7 +6,8 @@
   "deleteBackups": true,
   "themeNamePrefix": "",
   "protectedBranches": ["main", "develop"],
-  "staleDays": 0,
+  "staleDays": 60,
+  "staleHours": 2,
   "deleteThemesOfDeletedBranches": false,
   "exclude": []
 }
