@@ -100,6 +100,16 @@ async function loadBranches() {
   return branches;
 }
 
+// "today 09:34" when the change was today in the given time zone, otherwise "2026-10-01".
+function formatWhen(ms, now, timeZone = 'UTC') {
+  const day = (t) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  if (day(ms) === day(now)) {
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(ms);
+    return `today ${time}`;
+  }
+  return day(ms);
+}
+
 // ---------- Planning (pure) ----------
 
 export function plan(themes, branches, cfg, now = Date.now(), repoName = '') {
@@ -178,12 +188,18 @@ export function plan(themes, branches, cfg, now = Date.now(), repoName = '') {
     const unitMs = useHours ? HOUR_MS : DAY_MS;
     const unit = useHours ? 'hours' : 'days';
     const limit = useHours ? cfg.staleHours : cfg.staleDays;
-    const age = b.lastCommitDate ? Math.floor((now - Date.parse(b.lastCommitDate)) / unitMs) : null;
-    if (age !== null && age >= limit) {
+    if (!b.lastCommitDate) {
+      row.reason = `active branch ${branch}`;
+      continue;
+    }
+    const changed = Date.parse(b.lastCommitDate);
+    const age = Math.floor((now - changed) / unitMs);
+    const when = `last change ${formatWhen(changed, now, cfg.timeZone)}`;
+    if (age >= limit) {
       row.action = 'candidate';
-      row.reason = `last change ${age} ${unit} ago (limit ${limit} ${unit}), candidate for deletion`;
+      row.reason = `${when}, ${age} ${unit} ago (limit ${limit} ${unit}), candidate for deletion`;
     } else {
-      row.reason = `active branch ${branch}` + (age !== null ? `, last change ${age} ${unit} ago (limit ${limit} ${unit})` : '');
+      row.reason = `active branch ${branch}, ${when}`;
     }
   }
 

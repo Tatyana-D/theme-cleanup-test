@@ -8,6 +8,7 @@
   "protectedBranches": ["main", "develop"],
   "staleDays": 60,
   "staleHours": 2,
+  "timeZone": "Europe/Dublin",
   "deleteThemesOfDeletedBranches": false,
   "exclude": []
 }
