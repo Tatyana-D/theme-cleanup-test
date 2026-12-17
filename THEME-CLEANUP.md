@@ -27,6 +27,8 @@ Backups are ordered by theme ID (IDs grow over time), not by the date in the nam
    - variable `SHOPIFY_FLAG_STORE`: `your-store.myshopify.com`
    - variable `THEME_CLEANUP_APPLY`: leave unset for dry runs, set to `true` to let scheduled runs delete
 3. Adjust `theme-cleanup.config.json` if needed.
+   - `themeLimit`: `20` on regular plans, `100` on Shopify Plus. Everything else stays the same:
+     backups are rotated on every store, whatever the limit.
 
 Scheduled workflows run only from the default branch.
 
