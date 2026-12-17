@@ -1,0 +1,12 @@
+{
+  "themeLimit": 20,
+  "minFreeSlots": 3,
+  "backupPattern": "^Production backup \\d{4}-\\d{2}-\\d{2}",
+  "keepBackups": 3,
+  "deleteBackups": true,
+  "themeNamePrefix": "",
+  "protectedBranches": ["main", "develop"],
+  "staleDays": 60,
+  "deleteThemesOfDeletedBranches": false,
+  "exclude": []
+}

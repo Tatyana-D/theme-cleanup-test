@@ -1,0 +1,52 @@
+name: Theme cleanup
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # every day at 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Delete themes (unchecked = report only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: theme-cleanup
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            theme-cleanup.config.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Shopify CLI
+        run: npm install -g @shopify/cli@latest
+
+      - name: Run cleanup
+        env:
+          SHOPIFY_FLAG_STORE: ${{ vars.SHOPIFY_FLAG_STORE }}
+          SHOPIFY_CLI_THEME_TOKEN: ${{ secrets.SHOPIFY_CLI_THEME_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_APPLY: ${{ inputs.apply }}
+          # Scheduled runs only delete when the repo variable THEME_CLEANUP_APPLY is "true".
+          SCHEDULE_APPLY: ${{ vars.THEME_CLEANUP_APPLY }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$INPUT_APPLY" = "true" ]; then
+            node scripts/theme-cleanup.mjs --apply
+          elif [ "$EVENT" = "schedule" ] && [ "$SCHEDULE_APPLY" = "true" ]; then
+            node scripts/theme-cleanup.mjs --apply
+          else
+            node scripts/theme-cleanup.mjs
+          fi
