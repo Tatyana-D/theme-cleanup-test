@@ -108,13 +108,12 @@ export function plan(themes, branches, cfg, now = Date.now(), repoName = '') {
   const protectedBranches = new Set(cfg.protectedBranches);
   const branchByName = new Map(branches.map((b) => [b.name, b]));
 
-  // Theme name -> branch, only when the name points to exactly one branch.
-  const nameToBranches = new Map();
-  for (const b of branches) {
-    for (const n of new Set(b.shopifyThemeNames)) {
-      nameToBranches.set(n, [...(nameToBranches.get(n) ?? []), b.name]);
-    }
-  }
+  // Shopify commit titles look like "<theme name> by <editor>" (or just "<theme name>").
+  // Returns the branches whose Shopify commits name this theme.
+  const branchesForTheme = (themeName) =>
+    branches
+      .filter((b) => b.shopifyThemeNames.some((n) => n === themeName || n.startsWith(`${themeName} by `)))
+      .map((b) => b.name);
 
   const rows = [];
   const backups = [];
@@ -147,9 +146,12 @@ export function plan(themes, branches, cfg, now = Date.now(), repoName = '') {
     if (prefix && t.name.startsWith(prefix)) {
       branch = t.name.slice(prefix.length);
       matchedBy = 'theme name';
-    } else if (nameToBranches.get(t.name)?.length === 1) {
-      branch = nameToBranches.get(t.name)[0];
-      matchedBy = 'Shopify commit';
+    } else {
+      const found = branchesForTheme(t.name);
+      if (found.length === 1) {
+        branch = found[0];
+        matchedBy = 'Shopify commit';
+      }
     }
 
     if (!branch) {
